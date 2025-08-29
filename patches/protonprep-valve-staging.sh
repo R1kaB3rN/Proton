@@ -323,6 +323,9 @@ apply_all_in_dir() {
     autoreconf -f
     ./tools/make_requests
 
+    echo "WINE: -CUSTOM- Fix order of streams in reinit_stream"
+    apply_patch "../patches/proton/0001-wm_reader-Fix-order-of-streams-in-reinit_stream.patch"
+
     popd
 
 

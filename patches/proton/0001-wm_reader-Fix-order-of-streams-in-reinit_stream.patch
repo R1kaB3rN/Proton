@@ -1,0 +1,45 @@
+From d10ec314a306f2f9e51bdd2f7b2c8c152c79bf58 Mon Sep 17 00:00:00 2001
+From: R1kaB3rN <100738684+R1kaB3rN@users.noreply.github.com>
+Date: Thu, 28 Aug 2025 14:31:35 -0700
+Subject: [PATCH] wm_reader: Fix order of streams in reinit_stream.
+
+---
+ dlls/winegstreamer/wm_reader.c | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/dlls/winegstreamer/wm_reader.c b/dlls/winegstreamer/wm_reader.c
+index 9145f59f474..f187c565b41 100644
+--- a/dlls/winegstreamer/wm_reader.c
++++ b/dlls/winegstreamer/wm_reader.c
+@@ -1639,6 +1639,15 @@ static HRESULT reinit_stream(struct wm_reader *reader, bool read_compressed)
+     wg_parser_t wg_parser;
+     HRESULT hr;
+     WORD i;
++    char *tmpenv;
++    static BOOL wineswitch = FALSE;
++    static BOOL wineswitch_set = FALSE;
++    if (!wineswitch_set) {
++	    tmpenv = getenv("WINE_P10_MEDIA_REVERTS_1");
++	    if (tmpenv && atoi(tmpenv))
++		    wineswitch = TRUE;
++	    wineswitch_set = TRUE;
++    }
+ 
+ {
+     const char *sgi = getenv("SteamGameId");
+@@ -1689,8 +1698,10 @@ static HRESULT reinit_stream(struct wm_reader *reader, bool read_compressed)
+     {
+         struct wm_stream *stream = &reader->streams[i];
+         struct wg_format format;
+-
+-        stream->wg_stream = wg_parser_get_stream(reader->wg_parser, reader->stream_count - i - 1);
++        if (!wineswitch)
++            stream->wg_stream = wg_parser_get_stream(reader->wg_parser, reader->stream_count - i - 1);
++        else
++            stream->wg_stream = wg_parser_get_stream(reader->wg_parser, i);
+         stream->reader = reader;
+         wg_parser_stream_get_current_format(stream->wg_stream, &format);
+         if (stream->selection == WMT_ON)
+-- 
+2.51.0
+
